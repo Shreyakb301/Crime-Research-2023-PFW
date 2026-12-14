@@ -333,5 +333,3 @@ jupyter notebook fort-wayne-crime-analysis-2023.ipynb
 | Statistical charts | Matplotlib, Seaborn |
 | Interactive mapping | Folium, geopy |
 | Exploratory analysis | Jupyter, Kaggle |
-
-The Kaggle notebook credits Shreya Kb as owner and Kanan Badwal as editor.

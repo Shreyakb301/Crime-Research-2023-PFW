@@ -1,4 +1,4 @@
-# Fort Wayne Crime Analysis (2023)
+# Fort Wayne Crime Analysis Report (2023)
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
@@ -7,15 +7,288 @@
 
 I used Python to filter **154,478 police activity records** into **30,336 likely crime incidents**. I grouped the records by offense type, compared patterns by time and street corridor, and checked how reporting delays affected the hourly analysis.
 
-**[View Python source](generate_fort_wayne_crime_report.py)** · [Open notebook](fort-wayne-crime-analysis-2023.ipynb) · [View charts and map on Kaggle](https://www.kaggle.com/code/shreyakb/crime-data-analysis-fort-wayne-2023) · [Read the report](https://app.notion.com/p/shreyakb/Fort-Wayne-Crime-Analysis-Report-2023-325ec7c005ac8031b78bf99048b4c015)
+**[View Python source](generate_fort_wayne_crime_report.py)** · [Open notebook](fort-wayne-crime-analysis-2023.ipynb) · [Open on Kaggle](https://www.kaggle.com/code/shreyakb/crime-data-analysis-fort-wayne-2023) · [Original Notion report](https://app.notion.com/p/shreyakb/Fort-Wayne-Crime-Analysis-Report-2023-325ec7c005ac8031b78bf99048b4c015)
+
+
+[Introduction](#introduction) · [Methodology](#methodology) · [Analysis](#analysis) · [Discussion](#discussion) · [Exploratory charts](#exploratory-charts) · [Run the analysis](#run-the-analysis)
 
 ---
 
-## Demo
+## Introduction
 
-![Bar chart of likely crime incidents by category. Property 46.7%, violent 23.5%, vehicle-related 11.4%, public order 10.4%, drug or alcohol 8.0%.](assets/incident-category-share.svg)
+This report analyzes crime patterns in Fort Wayne, Indiana during calendar year 2023 using the local police incident dataset in `fortwayne2023.csv`. The source file is not a crime-only table; it includes traffic stops, alarms, welfare checks, EMS/fire calls, suspicious-person calls, citizen assists, follow-up activity, and other police service records. Because of that, the core analytical task was to isolate a defensible crime-focused subset before describing what happens most often, where incidents cluster, and when activity intensifies.
 
-[Portfolio case study](https://www.shreyakb.com/work/fw-crime)
+The final analysis uses a conservative crime filter designed to favor validity over volume. That choice matters. If the raw incident log were summarized without filtering, the dominant categories would be traffic stops, alarms, suspicious-person calls, and citizen assistance rather than crime.
+
+## Data Description
+
+The 2023 source file contains **154,478** rows. Of those, **152,095** rows (98.46%) are tagged as `FORT WAYNE`, so the report restricts the analysis to Fort Wayne proper rather than nearby townships and neighboring municipalities.
+
+After filtering for likely crime-related incidents, the final study set contains **30,336 incidents**, or **19.95%** of Fort Wayne's 2023 police incident log.
+
+Key fields used in the analysis:
+
+- `Incident nature`: dispatch-style call label.
+- `Offense code`, `Offense code.1`, `Offense code.2`: one to three offense codes attached to an incident.
+- `When reported`: report timestamp.
+- `Occurred after` and `Occurred before`: occurrence window.
+- `Area location code`: internal spatial code.
+- `Incident address`: street-level location string.
+- `City`: jurisdiction filter.
+
+Main data limitations:
+
+- The file is an incident log, not a fully adjudicated crime database.
+- It does not include latitude/longitude, tract, beat, or population denominators.
+- Some incidents have broad occurrence windows, which weakens exact hour-of-day inference.
+- Some offense labels are ambiguous enough that a conservative filter may still exclude a small number of genuine crimes.
+
+## Methodology
+
+1. **Fort Wayne scope**: kept only records with `City == FORT WAYNE`.
+2. **Crime filter**: classified rows as crime-related only when offense descriptions or incident labels matched concrete criminal patterns such as theft, assault, burglary, vandalism, fraud, robbery, weapons, narcotics, OWI/DUI, harassment, restraining-order violations, or hit-and-run. Service calls such as alarms, welfare checks, suspicious calls, EMS/fire, citizen assists, missing-person calls, and follow-up activity were excluded.
+3. **Crime categories**: assigned each retained incident to one of five categories: Property, Violent, Vehicle-related, Public-order, and Drug/alcohol.
+4. **Time logic**: used `Occurred after` as the primary event-time proxy, falling back to `When reported` only when needed. This is better than using report time alone, but it still creates uncertainty for incidents discovered after the fact.
+5. **Geographic normalization**: used `Area location code` to measure concentration in police-defined spatial units and normalized `Incident address` into corridor/intersection form by removing street numbers and unit information.
+6. **Anomaly detection**: built daily counts and flagged unusual dates using residuals from a centered 7-day rolling baseline.
+7. **Reporting-lag analysis**: compared `When reported` with `Occurred after` to identify which crime types are usually reported immediately and which are often discovered later.
+
+All summary tables and figures were generated by [`generate_fort_wayne_crime_report.py`](generate_fort_wayne_crime_report.py).
+
+## Analysis
+
+### Crime Composition
+
+The crime subset is dominated by **property crime (46.7%)**, followed by **violent crime (23.5%)**. Vehicle-related offenses account for **11.4%**, public-order incidents **10.4%**, and drug/alcohol incidents **8.0%**.
+
+The most common specific matched offenses are:
+
+- `HS HIT SKIP`: 2,729
+- `ASSAULT, SIMPLE`: 2,077
+- `CRIMINAL MISCHIEF -MISDEMEANOR`: 1,961
+- `THEFT, PROPERTY/SHOPLIFTING`: 1,527
+- `TRESPASS OF REAL PROPERTY`: 1,339
+- `SHOTS FIRED`: 1,318
+- `THEFT, PROPERTY/OTHER`: 1,273
+- `OPERATING WHILE INTOXICATED`: 1,012
+
+This ranking needs interpretation. A raw list makes hit-and-run appear to be the single biggest offense, but once theft variants are considered together, property loss and property damage are the dominant conventional crime pattern. Similarly, assault/battery and threat/weapons events together form the core of the violent-crime picture.
+
+![Crime Category Distribution](assets/figures/report/crime-category-distribution.webp)
+
+### Temporal Patterns
+
+Crime rises materially in the warmer part of the year. Average daily crime counts by month were:
+
+- **July**: 93.55 incidents/day
+- **August**: 90.81 incidents/day
+- **September**: 90.33 incidents/day
+- **May**: 90.03 incidents/day
+
+The lowest months were:
+
+- **January**: 73.26 incidents/day
+- **March**: 73.84 incidents/day
+- **November**: 75.57 incidents/day
+
+Seasonally, **summer is the largest season for every major category except drug/alcohol**, which is comparatively flat across the year. Property crime is especially seasonal: **28.5%** of all property incidents occurred in summer alone.
+
+Friday through Sunday account for **44.8%** of all crime incidents even though those days make up 42.9% of the week. The weekend effect is stronger for certain categories:
+
+- Violent crime: **48.3%** on Friday-Sunday
+- Drug/alcohol crime: **49.6%**
+- Vehicle-related crime: **47.5%**
+
+Category-specific time structure is sharper than the citywide average:
+
+- **Violent crime** is heavily evening-based, peaking from **19:00 to 22:00**, with **Sunday** the single highest day.
+- **Drug/alcohol offenses** cluster at **22:00 to 02:00** and on **Saturday/Sunday**, which is consistent with nightlife and impaired-driving exposure.
+- **Vehicle-related offenses** are concentrated in the **afternoon commute window**, especially **13:00 to 18:00** and **Friday/Saturday**.
+- **Property crime** is much more spread across the day, but after excluding the midnight artifact discussed below, its strongest window is roughly **14:00 to 18:00**.
+
+One caution is essential: **00:00 is the single most common hour in the data**, but that should not be read literally as “midnight is the peak crime hour.” In this dataset, midnight is partly a placeholder effect caused by incidents that have date-known but time-uncertain occurrence windows. That is why the midnight spike is strongest in property crime, which also has the longest reporting-delay tail.
+
+![Monthly Crime Rate](assets/figures/report/monthly-crime-rate.webp)
+
+![Seasonal counts by crime category](assets/figures/report/crime-by-season.webp)
+
+![Crime Heatmap by Day and Hour](assets/figures/report/crime-hour-day-heatmap.webp)
+
+![Hourly Category Profiles](assets/figures/report/crime-category-hour-profiles.webp)
+
+### Reporting Lag and Interpretive Value
+
+Reporting lag strongly changes how occurrence-time charts should be interpreted.
+
+- **Property crime**: only **62.4%** of incidents were reported within 1 hour of the earliest known occurrence time, and **6.9%** were reported more than 7 days later.
+- **Violent crime**: **93.6%** within 1 hour and only **0.9%** more than 7 days later.
+- **Drug/alcohol crime**: essentially immediate, with **99.5%** within 1 hour.
+
+This means:
+
+- Hour-of-day findings are strongest for violent, drug/alcohol, and vehicle-related crime.
+- Property-crime timing is directionally useful but less precise because many theft and damage incidents are discovered after the fact.
+
+### Geographic Patterns
+
+Crime is concentrated, but not evenly concentrated across space.
+
+- The **top 10 area location codes account for 28.1%** of all crime.
+- The **top 20 area location codes account for 38.8%**.
+- The **top 10 corridors/intersections account for 15.4%** of crime.
+
+The busiest overall corridors are:
+
+- **Coldwater Rd**: 915 incidents
+- **Lima Rd**: 600
+- **W Jefferson Blvd**: 557
+- **E Main St**: 515
+- **E Washington Blvd**: 444
+- **E State Blvd**: 403
+
+These are mostly high-traffic commercial or mixed-use corridors. Retail, parking, and routine movement may help explain these concentrations.
+
+Property crime follows that commercial geography especially closely. The largest property-crime corridors include **Coldwater Rd (651)**, **Lima Rd (434)**, **W Jefferson Blvd (308)**, **Southtown Xing (289)**, and **E Washington Blvd (271)**. These are consistent with shopping centers, dense parking activity, and high ambient footfall.
+
+Violent crime tells a different geographic story. The highest *volume* violent corridors include **E Main St (135)**, **E Washington Blvd (101)**, **W Jefferson Blvd (95)**, **W Coliseum Blvd (90)**, and **E State Blvd (87)**, but the most *violence-concentrated* corridors are different:
+
+- **Fox Point Trl**: 52.4% violent, **2.23x** the citywide violent-crime share
+- **Beacon St**: 50.6%, **2.16x**
+- **Van Buren St**: 47.1%, **2.01x**
+- **Schele Ave**: 46.0%, **1.96x**
+- **Lake Ave**: 42.1%, **1.80x**
+
+This is a major substantive finding: the corridors with the highest total crime are not the same places as the corridors with the highest violent-crime intensity. Raw counts alone therefore understate the difference between commercial-volume hotspots and violence-prone micro-areas.
+
+![Top Corridors](assets/figures/report/top-corridors.webp)
+
+![Violent Crime Concentration by Corridor](assets/figures/report/violent-concentration-corridors.webp)
+
+### Spikes, Anomalies, and Possible Explanations
+
+The most extreme outlier is **January 1, 2023**, with **135 incidents**. Its residual z-score (**8.17**) is dramatically larger than every other day in the year. That spike included:
+
+- **45 violent incidents**
+- **24 shots-fired incidents**
+- Elevated criminal mischief, fraud, and OWI activity
+
+The concentration of weapons-related activity is consistent with a possible **New Year’s holiday effect**.
+
+Other notable spike dates include:
+
+- **June 24**: 116 incidents
+- **July 14**: 115
+- **September 29**: 114
+- **November 5**: 115
+
+These were not driven by a single offense. Instead, they were broad-based surges across property, violent, vehicle-related, and public-order crime. The counts show a broad rise across categories on each of those dates.
+
+The offense-level anomaly patterns are also revealing:
+
+- **Shots fired** spikes on **January 1**, but also on **December 24-25** and **December 31**. This suggests holiday-related celebratory or conflict-linked gunfire, not just warm-weather seasonality.
+- **Shoplifting** peaks in **December**, which is highly consistent with holiday retail traffic.
+- **OWI** peaks at **23:00 to 02:00** and is strongest on **Saturday and Sunday**, consistent with weekend nightlife and impaired driving.
+- **Simple assault** peaks on **Sunday, Saturday, and Friday**, with strongest hours in the late afternoon and evening.
+
+One anomaly has plausible local-event context. **July 14, 2023** falls inside the **Three Rivers Festival** period (**July 7-15, 2023**) in downtown Fort Wayne, so some of that spike may reflect festival-driven population density and activity near the core city corridors. That is a plausible explanation, not a proven causal finding.
+
+![Daily Crime Trend and Anomalies](assets/figures/report/daily-crime-trend.webp)
+
+## Strong Findings and Insights
+
+- The raw dataset is mostly **not crime**. Nearly 80% of Fort Wayne incident rows in the source file were excluded because they were service calls, traffic stops, alarms, follow-up activity, or otherwise too ambiguous to count as crime reliably.
+- **Property crime is the central Fort Wayne crime problem in volume terms.** It accounts for nearly half of all retained incidents and concentrates heavily on commercial corridors.
+- **Violent crime has a different geography than total crime.** Retail-heavy corridors dominate total counts, but smaller sets of corridors have much higher violent-crime shares than the city average.
+- **Summer matters, but not uniformly.** Total crime rises strongly from May through September, especially property crime, yet some weapons-related activity also spikes around winter holidays. This means “warm weather” explains part of the pattern, but not all of it.
+- **Weekend evenings are disproportionately important for harm-focused crime.** Violent crime and drug/alcohol offenses are both materially overrepresented on Friday-Sunday, and nearly one-fifth of violent incidents occur during late-night weekend hours alone.
+- **Property-crime timing is less trustworthy than violent-crime timing.** The strong midnight spike is largely a data artifact tied to occurrence-window uncertainty, and property crime has a much longer reporting lag than other categories.
+- **Broad anomaly days are usually mixed-category surges.** Except for January 1, most spike dates are not single-offense explosions; they look more like high-activity city days with more opportunity, more traffic, and more interpersonal contact.
+
+## Visualizations
+
+The eight report figures above support the following findings.
+
+- `crime_category_distribution.png`: shows that property crime is the dominant category and that violent crime is the second-largest category by volume.
+- `monthly_crime_rate.png`: shows the seasonal rise from spring into summer, with the highest daily rates in July, August, September, and May.
+- `crime_hour_day_heatmap.png`: shows that crime is not evenly distributed through the week and that activity intensifies around late-day and weekend periods.
+- `crime_category_hour_profiles.png`: separates the categories and shows that violent crime peaks in the evening, drug/alcohol crime peaks late at night, and vehicle-related crime peaks in the afternoon.
+- `top_corridors.png`: identifies the highest-volume streets and intersections, which are mostly commercial or mixed-use corridors.
+- `violent_concentration_corridors.png`: shows that violent-crime intensity is concentrated in a different set of corridors than the highest-volume crime corridors.
+- `daily_crime_trend.png`: shows the yearly baseline and makes the anomaly dates, especially January 1, visually obvious.
+
+- `crime_by_season.png` shows the seasonal composition by category.
+
+Recommended next visualizations if additional data becomes available:
+
+- A true geographic hotspot map using geocoded addresses or tract/beat polygons.
+- A weather-linked daily time-series showing crime counts against temperature, precipitation, and snow/ice conditions.
+- A downtown event overlay that marks festival, holiday, and major entertainment dates on the daily anomaly chart.
+- A block-level choropleth or kernel density map to separate corridor volume from neighborhood intensity.
+
+## Discussion
+
+Routine activity and opportunity offer one interpretation of the patterns.
+
+Commercial corridors such as Coldwater Road, Lima Road, W Jefferson Boulevard, Southtown Crossing, Illinois Road, and Apple Glen Boulevard recorded high property-crime counts. Vehicle traffic, shoppers, parking lots, and retail activity are plausible contributors to the observed concentration of shoplifting, theft, and criminal mischief.
+
+Violent crime behaves differently. Its concentration is more temporal and more localized. The evening/weekend concentration, plus the higher violent-crime shares on a narrower set of streets, suggests a stronger link to interpersonal contact, nightlife spillover, and recurring micro-location dynamics than to raw commercial traffic alone.
+
+The seasonal pattern is also meaningful. Fort Wayne's climatology makes **July the warmest month** and places most thunderstorm days in **May through August**, which overlaps the elevated crime period seen in this dataset. That does not prove weather causes crime, but it does support a broader explanation centered on more outdoor activity, later-night mobility, and denser social contact during warm months.
+
+What the data does **not** show is a clear yearlong structural break that would point to a single policy change. The dominant pattern is episodic and situational: holidays, weekends, summer activity, retail season, and localized hotspots.
+
+Contextual sources used for interpretation
+
+- [National Weather Service Fort Wayne climatology](https://www.weather.gov/iwx/climatology_fortwayne_climate)
+- [Three Rivers Festival 2023 schedule](https://www.thelandingfw.com/events/2023/7/7/three-rivers-festival-2023)
+
+## Conclusion
+
+Fort Wayne's 2023 crime pattern is best described as a **property-crime-heavy system with concentrated violent sub-hotspots and strong seasonal/weekend effects**.
+
+The highest-volume problem is property crime on major commercial corridors. The highest-harm pattern is violent crime concentrated in a different set of streets and concentrated in evening and weekend periods. Total counts were higher in summer, while shots-fired reports also spiked around winter holidays. The biggest single analytical caution is that occurrence-time precision varies sharply by offense type, especially for property crime.
+
+If this analysis is extended with geocoded locations, weather data, and a structured event calendar, those additional data could help test these explanations.
+
+---
+
+## Exploratory Charts
+
+The original Kaggle notebook uses the full police activity log, including traffic stops and service calls. Its counts and violent, non-violent, and unknown labels reflect that broader analysis. The report above uses the 30,336 records that met the follow-up crime filter.
+
+### Incident Types
+
+![Top 10 police activity types](assets/figures/kaggle/top-incident-types.webp)
+
+![Violent, non-violent, and unknown classifications](assets/figures/kaggle/incident-classification.webp)
+
+### Streets, Police Areas, and Map
+
+![15 streets with the most recorded activity](assets/figures/kaggle/highest-volume-streets.webp)
+
+![Top streets by violent and non-violent incident classification](assets/figures/kaggle/streets-by-classification.webp)
+
+![15 police areas with the most recorded activity](assets/figures/kaggle/highest-volume-area-codes.webp)
+
+![Static view of the geocoded Kaggle police activity map](assets/figures/kaggle/activity-hotspot-map.webp)
+
+[Open the interactive map in the Kaggle notebook](https://www.kaggle.com/code/shreyakb/crime-data-analysis-fort-wayne-2023)
+
+### Time Patterns
+
+![Police activity by hour, weekday, month, and season](assets/figures/kaggle/activity-by-time.webp)
+
+![Hourly distribution by violent and non-violent classification](assets/figures/kaggle/activity-by-hour-and-classification.webp)
+
+![Daily police activity, rolling average, and spikes](assets/figures/kaggle/daily-activity-and-spikes.webp)
+
+![Monthly counts for the full police activity log, from the portfolio case study](assets/figures/kaggle/portfolio-monthly-activity.jpeg)
+
+### Incident Types by Police Area
+
+![Heatmap of activity types across the 20 busiest police areas](assets/figures/kaggle/incident-types-by-area.webp)
+
+![Violent, non-violent, and unknown classifications across the 20 busiest police areas](assets/figures/kaggle/classification-by-area.webp)
 
 ---
 
@@ -26,27 +299,7 @@ I used Python to filter **154,478 police activity records** into **30,336 likely
 | [`generate_fort_wayne_crime_report.py`](generate_fort_wayne_crime_report.py) | Python pipeline that produces the filtered counts, tables, and charts in the report. |
 | [`fort-wayne-crime-analysis-2023.ipynb`](fort-wayne-crime-analysis-2023.ipynb) | Kaggle exploration of the full activity log, including service calls, with code for charts and the interactive map. |
 | [`year2023.ipynb`](year2023.ipynb) | Early data inspection and missing-value checks from the [upstream project](https://github.com/Galium-aparine/Crime-Research-2023-PFW). |
-| [`assets/`](assets/) | Chart displayed in this README. |
-
----
-
-## How It Works
-
-1. **Scope the data.** Keep the 152,095 records reported in 2023 and tagged Fort Wayne.
-2. **Classify likely crime records.** Match offense descriptions and incident labels to property, violent, vehicle-related, public-order, and drug or alcohol categories. Exclude routine service activity.
-3. **Compare timing and location.** Normalize addresses to street corridors and summarize records by time, police area, and category.
-4. **Check reporting lag.** Compare report time with the earliest recorded occurrence time. Flag the midnight spike as a potential timestamp artifact.
-
-## Results
-
-| Finding | Result |
-| --- | --- |
-| Largest category | Property incidents accounted for **46.7%** of retained records. |
-| Highest daily average | July averaged **93.55** records per day. |
-| Geographic concentration | The ten busiest police areas accounted for **28.1%** of retained records. |
-| Reported within one hour | **62.4%** of property records and **93.6%** of violent records. |
-
-Reporting coverage, broad occurrence windows, and the absence of population denominators limit comparisons of neighborhood risk.
+| [`assets/figures/`](assets/figures/) | Figures embedded in the report and exploratory gallery. |
 
 ---
 
@@ -54,7 +307,7 @@ Reporting coverage, broad occurrence windows, and the absence of population deno
 
 Download the [Kaggle input dataset](https://www.kaggle.com/datasets/shreyakb/fort-wayne-crimes-2023). Place `fortwayne2023.csv` and `offense_codes.xls` in a `data/` directory at the repository root. The [City of Fort Wayne Police Activity Log](https://www.cityoffortwayne.in.gov/698/Activity-Log) is the public source reference.
 
-From the repository root with Python 3.10 or newer:
+Run the following from the repository root with Python 3.10 or newer.
 
 ```bash
 python -m pip install pandas matplotlib seaborn

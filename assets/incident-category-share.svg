@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img" aria-labelledby="title description">
+  <title id="title">Property incidents accounted for the largest share</title>
+  <desc id="description">Among 30,336 likely crime records, 46.7% were property, 23.5% violent, 11.4% vehicle-related, 10.4% public order, and 8.0% drug or alcohol.</desc>
+  <rect width="720" height="330" rx="14" fill="#f8fafc"/>
+  <g font-family="system-ui, sans-serif" fill="#0f172a">
+    <text x="24" y="36" font-size="22" font-weight="700">Property incidents accounted for the largest share</text>
+    <text x="24" y="63" font-size="15" fill="#475569">Fort Wayne, 2023 · 30,336 likely crime records</text>
+    <g transform="translate(0 86)">
+      <text x="24" y="19" font-size="15">Property</text>
+      <rect x="166" width="420.3" height="26" rx="4" fill="#0f766e"/>
+      <text x="596.3" y="19" font-size="15" font-weight="600">46.7%</text>
+    </g>
+    <g transform="translate(0 125)">
+      <text x="24" y="19" font-size="15">Violent</text>
+      <rect x="166" width="211.5" height="26" rx="4" fill="#476593"/>
+      <text x="387.5" y="19" font-size="15" font-weight="600">23.5%</text>
+    </g>
+    <g transform="translate(0 164)">
+      <text x="24" y="19" font-size="15">Vehicle-related</text>
+      <rect x="166" width="102.60000000000001" height="26" rx="4" fill="#476593"/>
+      <text x="278.6" y="19" font-size="15" font-weight="600">11.4%</text>
+    </g>
+    <g transform="translate(0 203)">
+      <text x="24" y="19" font-size="15">Public order</text>
+      <rect x="166" width="93.60000000000001" height="26" rx="4" fill="#476593"/>
+      <text x="269.6" y="19" font-size="15" font-weight="600">10.4%</text>
+    </g>
+    <g transform="translate(0 242)">
+      <text x="24" y="19" font-size="15">Drug or alcohol</text>
+      <rect x="166" width="72" height="26" rx="4" fill="#476593"/>
+      <text x="248" y="19" font-size="15" font-weight="600">8.0%</text>
+    </g>
+    <path d="M166 286h450" stroke="#94a3b8"/>
+    <text x="166" y="309" text-anchor="middle" font-size="13" fill="#475569">0%</text>
+    <text x="256" y="309" text-anchor="middle" font-size="13" fill="#475569">10%</text>
+    <text x="346" y="309" text-anchor="middle" font-size="13" fill="#475569">20%</text>
+    <text x="436" y="309" text-anchor="middle" font-size="13" fill="#475569">30%</text>
+    <text x="526" y="309" text-anchor="middle" font-size="13" fill="#475569">40%</text>
+    <text x="616" y="309" text-anchor="middle" font-size="13" fill="#475569">50%</text>
+  </g>
+</svg>
